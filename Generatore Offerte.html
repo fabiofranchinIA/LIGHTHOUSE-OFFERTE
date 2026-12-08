@@ -1,0 +1,2214 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Generatore Offerte - Lighthouse</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial; background: #000; color: #fff; }
+        .notifica { position: fixed; right: 20px; bottom: 20px; z-index: 1000; max-width: calc(100vw - 40px); padding: 12px 16px; background: #1a3a1a; border: 1px solid #00cc00; border-radius: 5px; }
+        .notifica:empty { display: none; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 999; justify-content: center; align-items: center; }
+        .modal.show { display: flex; }
+        .modal-box { background: #1a1a1a; padding: 40px; border: 2px solid #ff9800; border-radius: 10px; min-width: 350px; }
+        .modal-box h2 { color: #ff9800; margin-bottom: 20px; text-align: center; }
+        .modal-box input, .modal-box select { width: 100%; padding: 12px; margin: 10px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 5px; }
+        .modal-box .remember-login { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+        .modal-box .remember-login input { width: auto; margin: 0; }
+        .modal-box button { width: 100%; padding: 12px; margin: 10px 0; background: #ff9800; border: none; color: #000; cursor: pointer; border-radius: 5px; font-weight: bold; font-size: 14px; }
+        .modal-box button:hover { background: #0066cc; color: #fff; }
+        #formProdottoLibero { max-height: 90vh; overflow-y: auto; }
+        #formProdottoLibero input { width: 100%; }
+        
+        .splash { display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; text-align: center; }
+        .splash img { width: 150px; margin-bottom: 20px; }
+        .splash h1 { color: #ff9800; margin: 20px 0; }
+        .splash p { color: #ccc; margin-bottom: 30px; }
+        .splash button { padding: 15px 40px; margin: 10px; background: #ff9800; color: #000; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; }
+        .splash button:hover { background: #0066cc; color: #fff; }
+        
+        .navbar { background: #1a1a1a; padding: 15px 20px; border-bottom: 2px solid #ff9800; display: flex; justify-content: space-between; align-items: center; }
+        .navbar-left { display: flex; gap: 15px; align-items: center; }
+        .navbar-left img { width: 50px; }
+        .back-btn { background: none; border: none; color: #ff9800; font-size: 28px; cursor: pointer; }
+        .navbar-center { flex: 1; text-align: center; }
+        .navbar-center h2 { color: #ff9800; }
+        .navbar-right { display: flex; gap: 10px; align-items: center; }
+        .nav-btn { background: #0066cc; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+        .nav-btn:hover { background: #ff9800; color: #000; }
+        .user-info { background: #0066cc; padding: 8px 15px; border-radius: 5px; font-size: 12px; }
+        .user-info .role { color: #ffcc00; font-weight: bold; }
+        .logout-btn { background: #cc0000; }
+        .logout-btn:hover { background: #ff9800; }
+        
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        .home-buttons { display: flex; justify-content: center; gap: 20px; padding: 40px; height: calc(100vh - 80px); align-items: center; flex-wrap: wrap; }
+        .home-buttons button { padding: 20px 40px; font-size: 18px; }
+        
+        .container { display: flex; height: calc(100vh - 80px); }
+        .left-section { flex: 1; padding: 20px; border-right: 2px solid #444; overflow-y: auto; }
+        .right-section { flex: 1; padding: 20px; overflow-y: auto; }
+        #listini .container, #clienti .container, #creaUtente .container { height: calc(100vh - 82px); }
+        #listini .left-section, #clienti .left-section, #creaUtente .left-section { flex: 1; width: 100%; border-right: 0; }
+        #listini .right-section, #clienti .right-section, #creaUtente .right-section { display: none; }
+        #listini th, #listini td { padding: 6px 8px; line-height: 1.2; }
+        
+        .file-box { background: #1a1a1a; padding: 15px; border: 1px solid #444; border-radius: 5px; margin: 15px 0; }
+        .file-box input { width: 100%; padding: 10px; margin: 10px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px; }
+        .file-box button { width: 100%; padding: 10px; background: #ff9800; color: #000; border: none; border-radius: 3px; cursor: pointer; font-weight: bold; }
+        .file-box button:hover { background: #0066cc; color: #fff; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #444; }
+        th { background: #0066cc; color: #fff; }
+        tr:hover { background: #2a2a2a; }
+        #offerte th:first-child, #offerte td:first-child { white-space: nowrap; }
+        
+        .btn-delete { background: #cc0000; color: #fff; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .btn-delete:hover { background: #ff9800; }
+        
+        #listinoOfferta { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(68vw, 1050px); overflow-y: auto; overscroll-behavior: contain; z-index: 100; background: #1a1a1a; border: 2px solid #ff9800; border-radius: 8px; box-shadow: -8px 4px 24px rgba(0,0,0,0.65); }
+        #listinoOfferta .navbar { position: sticky; top: 0; z-index: 1; }
+        #listinoOfferta .navbar-center h2 { font-size: 18px; }
+        #listinoOfferta table { min-width: 700px; }
+        #listinoOfferta th, #listinoOfferta td { padding: 6px 8px; line-height: 1.2; }
+        #listinoOfferta th:last-child, #listinoOfferta td:last-child { position: sticky; right: 0; }
+        #listinoOfferta th:last-child { background: #0066cc; }
+        #listinoOfferta td:last-child { background: #1a1a1a; }
+        #listinoOfferta tr:hover td:last-child { background: #2a2a2a; }
+        #listinoOfferta .filter-box input { width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px; }
+        @media (max-width: 700px) {
+            #offerte.con-listino .navbar { padding: 8px 12px; }
+            #offerte.con-listino .navbar-left img, #offerte.con-listino .navbar-right, #offerte.con-listino #statoOfferta { display: none; }
+            #offerte.con-listino .right-section { padding-top: 8px; }
+            #offerte.con-listino .right-section h3 { margin: 8px 0; }
+            #offerte.con-listino table { margin-top: 8px; }
+            #listinoOfferta { top: 42vh; right: 8px; bottom: 8px; width: calc(100% - 16px); }
+            #listinoOfferta .navbar { gap: 8px; padding: 10px 12px; }
+            #listinoOfferta .navbar-left img { display: none; }
+            #listinoOfferta .navbar-center h2 { font-size: 16px; }
+        }
+        
+        h3 { color: #ff9800; margin: 20px 0 15px 0; }
+        input[type="number"] { width: 60px; padding: 5px; }
+        
+        .admin-only { background: #1a3a1a; border: 1px solid #00cc00; padding: 15px; border-radius: 5px; margin: 15px 0; }
+        .admin-only h3 { color: #00cc00; }
+    </style>
+</head>
+<body>
+
+<div id="notifica" class="notifica" role="status" aria-live="polite"></div>
+
+<!-- SPLASH PAGE -->
+<div id="splash" class="splash page active">
+    <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+    <h1>Generatore Offerte</h1>
+    <p>Lighthouse Group</p>
+    <button onclick="apriLogin()">🔒 Accedi</button>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="modal" class="modal">
+    <div class="modal-box">
+        <h2>🔐 Accesso</h2>
+        <select id="utente" aria-label="Utente" onchange="selezionaUtenteAccesso()">
+            <option value="">Seleziona utente</option>
+        </select>
+        <input type="password" id="password" placeholder="Password" aria-label="Password">
+        <label class="remember-login"><input type="checkbox" id="ricordaPassword"> Ricorda password</label>
+        <button onclick="verificaLogin()">🔓 Accedi</button>
+        <button id="dimenticaAccessi" onclick="dimenticaAccessi()" style="display: none; background: #444; color: #fff;">Dimentica accessi salvati</button>
+    </div>
+</div>
+
+<!-- HOME PAGE -->
+<div id="home" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2>Generatore Offerte</h2></div>
+        <div class="navbar-right">
+            <div class="user-info">👤 <span id="usernameDisplay"></span> | <span class="role" id="roleDisplay"></span></div>
+            <button class="nav-btn logout-btn" onclick="logout()">🚪 Logout</button>
+        </div>
+    </div>
+    <p id="avvisoRegioneHome" style="display: none; padding: 12px 20px; color: #ffcc00;" role="status"></p>
+    <div class="home-buttons" id="homeButtons"></div>
+</div>
+
+<!-- SELEZIONE CLIENTE OFFERTA -->
+<div id="clienteOfferta" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2>👥 Dati Cliente</h2></div>
+    </div>
+    <div style="padding: 20px; max-width: 800px; margin: 0 auto;">
+            <div style="background: #1a1a1a; padding: 15px; border: 1px solid #444; border-radius: 5px; margin-bottom: 20px;">
+                <h3 style="color: #ff9800; margin-bottom: 15px;">👥 Dati Cliente</h3>
+                <label for="selectCliente" style="color: #ccc; display: block; margin-bottom: 8px;">Seleziona Cliente:</label>
+                <select id="selectCliente" onchange="caricaClienteSconto()" style="width: 100%; padding: 10px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px; margin-bottom: 15px;">
+                    <option value="">--- Seleziona cliente ---</option>
+                </select>
+                <div id="datiClienteBox" style="display: none; background: #2a2a2a; padding: 15px; border-radius: 3px; border-left: 3px solid #ff9800;">
+                    <p style="margin: 5px 0;"><strong>Cod.:</strong> <span id="codClienteDisplay"></span></p>
+                    <p style="margin: 5px 0;"><strong>Cliente:</strong> <span id="nomeClienteDisplay"></span></p>
+                    <p style="margin: 5px 0;"><strong>Agente:</strong> <span id="agenteClienteDisplay"></span></p>
+                    <p style="margin: 5px 0;"><strong>P.Iva:</strong> <span id="pivaClienteDisplay" style="font-size: 12px;"></span></p>
+                    <p style="margin: 5px 0;"><strong>Indirizzo:</strong> <span id="indirizzoClienteDisplay"></span></p>
+                    <p style="margin: 5px 0;"><strong>Provincia:</strong> <span id="provClienteDisplay"></span> | <strong>Regione:</strong> <span id="regClienteDisplay"></span></p>
+                    <p style="margin: 8px 0; padding-top: 8px; border-top: 1px solid #444;"><strong>Sconto:</strong> <span id="scontoClienteDisplay" style="color: #ffcc00; font-weight: bold; font-size: 16px;"></span>%</p>
+                </div>
+            </div>
+            <button id="azioneClienteOfferta" class="nav-btn" onclick="confermaClienteOfferta()">Crea nuova offerta ➡️</button>
+    </div>
+</div>
+
+<!-- OFFERTE PAGE -->
+<div id="offerte" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center">
+            <div id="clienteOffertaRiepilogo">Cliente: nessuno</div>
+            <button class="nav-btn" onclick="goToPage('listinoOfferta')"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 5px;"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>AGGIUNGI PRODOTTO</button>
+        </div>
+        <div class="navbar-right">
+            <button class="nav-btn" onclick="apriProdottoLibero()">➕ Aggiungi prodotto libero</button>
+            <button class="nav-btn" onclick="aggiungiDescrizione()">📝 Descrizione</button>
+            <button class="nav-btn" onclick="salvaOfferta()">💾 Salva ed esci</button>
+            <button class="nav-btn" onclick="nuovaOfferta()">📄 Nuova offerta</button>
+            <button class="nav-btn" onclick="eliminaOfferta()">🗑️ Elimina bozza</button>
+            <button class="nav-btn" onclick="generaPDF()">📄 PDF</button>
+        </div>
+    </div>
+    <div id="pdfOffertaPronto" style="display: none; padding: 10px 20px; background: #1a1a1a;" role="status">
+        PDF pronto:
+        <a id="apriPdfOfferta" class="nav-btn" style="display: inline-block; text-decoration: none; margin-left: 8px;" target="_blank" rel="noopener">Apri PDF</a>
+        <a id="scaricaPdfOfferta" class="nav-btn" style="display: inline-block; text-decoration: none; margin-left: 8px;">Scarica PDF</a>
+    </div>
+    <div class="container">
+        <div class="right-section">
+            <h3>📊 Articoli Offerta</h3>
+            <p id="statoOfferta">Nuova offerta</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">Cod.</th>
+                        <th style="width: 25%;">Descrizione</th>
+                        <th style="width: 10%;">Qta</th>
+                        <th style="width: 10%;">Disp.</th>
+                        <th style="width: 15%;">Prezzo</th>
+                        <th style="width: 10%;">Sconto %</th>
+                        <th style="width: 15%;">Totale</th>
+                        <th style="width: 5%;">❌</th>
+                    </tr>
+                </thead>
+                <tbody id="articoliTableBody"></tbody>
+            </table>
+            <div id="totaliBox" style="background: #1a1a1a; padding: 15px; border-top: 2px solid #ff9800; margin-top: 20px; border-radius: 5px;">
+                <p style="margin: 8px 0;"><strong>Subtotale:</strong> <span id="subtotaleDisplay">€0.00</span></p>
+                <p id="scontoRow" style="margin: 8px 0; display: none;"><strong>Sconto totale:</strong> <span id="scontoAmmountDisplay" style="color: #ffcc00;">-€0.00</span></p>
+                <p style="margin: 8px 0; font-size: 18px; color: #0066cc;"><strong>TOTALE:</strong> <span id="totaleDisplay" style="font-size: 20px;">€0.00</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RICERCA LISTINO PER L'OFFERTA -->
+<div id="listinoOfferta" class="page" role="region" aria-labelledby="titoloListinoOfferta">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="chiudiListinoOfferta()" aria-label="Torna all'offerta">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2 id="titoloListinoOfferta">📋 Scegli prodotti dal listino</h2></div>
+        <button class="nav-btn" onclick="chiudiListinoOfferta()">Torna all'offerta</button>
+    </div>
+    <div style="padding: 20px; overflow-x: auto;">
+        <div class="filter-box" style="background: #1a1a1a; padding: 15px; border: 1px solid #444; border-radius: 5px;">
+            <h4 style="color: #ff9800; margin-bottom: 10px;">🔍 Filtri Ricerca</h4>
+            <input id="offertaFiltroCodice" type="text" list="offertaOpzioniCodice" aria-label="Cerca per codice" placeholder="Cerca per codice..." oninput="filtraListinoOfferta()">
+            <datalist id="offertaOpzioniCodice"></datalist>
+            <input id="offertaFiltroDescrizione" type="text" list="offertaOpzioniDescrizione" aria-label="Cerca per descrizione" placeholder="Cerca per descrizione..." oninput="filtraListinoOfferta()">
+            <datalist id="offertaOpzioniDescrizione"></datalist>
+            <input id="offertaFiltroCategoria" type="text" list="offertaOpzioniCategoria" aria-label="Cerca per categoria" placeholder="Cerca per categoria..." oninput="filtraListinoOfferta()">
+            <datalist id="offertaOpzioniCategoria"></datalist>
+            <button class="nav-btn" onclick="resetFiltriListinoOfferta()">🔄 Resetta Filtri</button>
+        </div>
+        <p id="conteggioListinoOfferta" style="margin-top: 15px;"></p>
+        <table>
+            <thead><tr><th>Codice</th><th>Descrizione</th><th>Categoria</th><th>Disponibilità</th><th>Prezzo</th><th>UDM</th><th>Offerta</th></tr></thead>
+            <tbody id="listinoOffertaTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- OFFERTE SALVATE -->
+<div id="offerteSalvatePage" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2>📂 Visualizza offerte</h2></div>
+    </div>
+    <div style="padding: 20px; overflow-x: auto;">
+        <p id="nessunaOfferta" style="display: none;">Non ci sono offerte salvate.</p>
+        <table>
+            <thead><tr><th>Offerta</th><th>Ultima modifica</th><th>Totale</th><th>Apri</th></tr></thead>
+            <tbody id="offerteSalvateTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="modalProdottoLibero" class="modal" role="dialog" aria-modal="true" aria-labelledby="titoloProdottoLibero">
+    <form id="formProdottoLibero" class="modal-box" onsubmit="aggiungiProdottoLibero(event)">
+        <h2 id="titoloProdottoLibero">Aggiungi prodotto libero</h2>
+        <label for="prodottoCodice">Codice</label>
+        <input type="text" id="prodottoCodice">
+        <label for="prodottoDescrizione">Descrizione</label>
+        <input type="text" id="prodottoDescrizione" required>
+        <label for="prodottoQuantita">Quantità</label>
+        <input type="number" id="prodottoQuantita" min="1" step="1" value="1" required>
+        <label for="prodottoDisponibilita">Disponibilità</label>
+        <input type="number" id="prodottoDisponibilita" min="0" step="1" value="0" required>
+        <label for="prodottoPrezzo">Prezzo unitario (€)</label>
+        <input type="number" id="prodottoPrezzo" min="0" step="any" required>
+        <label for="prodottoSconto">Sconto prodotto (%)</label>
+        <input type="number" id="prodottoSconto" min="0" max="100" step="any" value="0" required>
+        <button type="submit">Aggiungi prodotto</button>
+        <button type="button" onclick="chiudiProdottoLibero()" style="background: #666; color: #fff;">Annulla</button>
+    </form>
+</div>
+
+<!-- LISTINI PAGE -->
+<div id="listini" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2>📋 Listini</h2></div>
+    </div>
+    <div class="container">
+        <div class="left-section">
+            <div id="caricaListiniAdmin" class="admin-only" style="display: none;">
+                <h3>⬆️ Carica Listino (ADMIN)</h3>
+                <div class="file-box">
+                    <input type="file" id="fileListini" accept=".csv,.xlsx,.xls">
+                    <button onclick="caricaListini()">📤 Carica</button>
+                </div>
+            </div>
+            
+            <div class="filter-box" style="background: #1a1a1a; padding: 15px; border: 1px solid #444; border-radius: 5px; margin-bottom: 15px;">
+                <h4 style="color: #ff9800; margin-bottom: 10px;">🔍 Filtri Ricerca</h4>
+                <input type="text" id="filterCodice" list="opzioniCodice" aria-label="Cerca per codice" placeholder="Cerca per codice..." oninput="filtraListiniAvanzato()" style="width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;">
+                <datalist id="opzioniCodice"></datalist>
+                <input type="text" id="filterDescrizione" list="opzioniDescrizione" aria-label="Cerca per descrizione" placeholder="Cerca per descrizione..." oninput="filtraListiniAvanzato()" style="width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;">
+                <datalist id="opzioniDescrizione"></datalist>
+                <input type="text" id="filterCategoria" list="opzioniCategoria" aria-label="Cerca per categoria" placeholder="Cerca per categoria..." oninput="filtraListiniAvanzato()" style="width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;">
+                <datalist id="opzioniCategoria"></datalist>
+                <button onclick="resetFiltriListini()" style="width: 100%; margin-top: 10px; padding: 8px; background: #666; border: none; color: #fff; border-radius: 3px; cursor: pointer;">🔄 Resetta Filtri</button>
+            </div>
+            <div style="margin: 15px 0;">
+                <button class="nav-btn" onclick="estraiListinoPDF()">📄 Estrai listino PDF</button>
+                <button class="nav-btn" onclick="estraiListinoExcel()">📊 Estrai listino Excel XLSX</button>
+                <button class="nav-btn" onclick="deselezionaListini()">Deseleziona tutti</button>
+                <p style="margin-top: 10px; color: #ccc;">Se selezioni degli articoli, esporti solo quelli selezionati, anche se nascosti dai filtri. Se non selezioni nulla, esporti tutto il listino, anche con filtri attivi.</p>
+                <p id="conteggioSelezioneListino" role="status" style="margin-top: 8px;"></p>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th><label><input type="checkbox" id="selezionaListiniVisibili" onchange="selezionaListiniVisibili(this.checked)"> Tutti i visibili</label></th>
+                        <th>Codice</th>
+                        <th>Descrizione</th>
+                        <th>Categoria</th>
+                        <th>Disponibilità</th>
+                        <th>Prezzo</th>
+                        <th>UDM</th>
+                        <th id="thDelete" style="display: none;">❌</th>
+                    </tr>
+                </thead>
+                <tbody id="listiniTableBody"></tbody>
+            </table>
+        </div>
+        <div class="right-section"></div>
+    </div>
+</div>
+
+<!-- CLIENTI PAGE -->
+<div id="clienti" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2>👥 Clienti</h2></div>
+    </div>
+    <div class="container">
+        <div class="left-section">
+            <div id="caricaClientiAdmin" class="admin-only" style="display: none;">
+                <h3>⬆️ Carica Clienti (ADMIN)</h3>
+                <div class="file-box">
+                    <input type="file" id="fileClienti" accept=".csv,.xlsx,.xls">
+                    <button onclick="caricaClienti()">📤 Carica</button>
+                </div>
+            </div>
+            
+            <div class="filter-box" style="background: #1a1a1a; padding: 15px; border: 1px solid #444; border-radius: 5px; margin-bottom: 15px;">
+                <h4 style="color: #ff9800; margin-bottom: 10px;">🔍 Filtri Ricerca</h4>
+                <input type="text" id="filterRagione" list="opzioniRagione" aria-label="Cerca per ragione sociale" placeholder="Cerca per ragione sociale..." oninput="filtraClientiAvanzato()" style="width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;">
+                <datalist id="opzioniRagione"></datalist>
+                <input type="text" id="filterIndirizzo" list="opzioniIndirizzo" aria-label="Cerca per indirizzo" placeholder="Cerca per indirizzo..." oninput="filtraClientiAvanzato()" style="width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;">
+                <datalist id="opzioniIndirizzo"></datalist>
+                <input type="text" id="filterPartitaIva" list="opzioniPartitaIva" aria-label="Cerca per partita IVA" placeholder="Cerca per partita IVA..." oninput="filtraClientiAvanzato()" style="width: 100%; padding: 8px; margin: 5px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;">
+                <datalist id="opzioniPartitaIva"></datalist>
+                <button onclick="resetFiltriClienti()" style="width: 100%; margin-top: 10px; padding: 8px; background: #666; border: none; color: #fff; border-radius: 3px; cursor: pointer;">🔄 Resetta Filtri</button>
+            </div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cod.</th>
+                        <th>Ragione Sociale</th>
+                        <th>P.Iva</th>
+                        <th>Indirizzo</th>
+                        <th>Provincia</th>
+                        <th>Regione</th>
+                        <th>Agente</th>
+                        <th>Sconto %</th>
+                        <th id="thDelete2" style="display: none;">❌</th>
+                    </tr>
+                </thead>
+                <tbody id="clientiTableBody"></tbody>
+            </table>
+        </div>
+        <div class="right-section"></div>
+    </div>
+</div>
+
+<!-- CREA UTENTE PAGE (ADMIN ONLY) -->
+<div id="creaUtente" class="page">
+    <div class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" onclick="tornaIndietro()">⬅️</button>
+            <img src="file:///c%3A/Users/fabio/OneDrive%20-%20LIGHTHOUSE%20SAS%20DI%20XIA%20BINBIN/Documenti/ia/File%20denea/logo%20lighthouse.png" alt="Logo">
+        </div>
+        <div class="navbar-center"><h2>👨‍💼 Crea Utente</h2></div>
+    </div>
+    <div class="container">
+        <div class="left-section">
+            <div class="admin-only">
+                <h3>➕ Nuovo Utente</h3>
+                <div class="file-box">
+                    <input type="text" id="newUsername" placeholder="Nome utente">
+                    <input type="password" id="newPassword" placeholder="Password">
+                    <select id="newRole" aria-label="Ruolo" onchange="aggiornaCampoRegioneUtente()">
+                        <option value="user">👤 User</option>
+                        <option value="admin">👨‍💼 Admin</option>
+                    </select>
+                    <div id="campoRegioneUtente">
+                        <label for="newRegione">Regione dell'utente</label>
+                        <select id="newRegione" onchange="aggiornaAgentiNuovoUtente()" style="width: 100%; padding: 10px; margin: 10px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;"></select>
+                        <p id="avvisoRegioni" style="color: #ccc; margin-bottom: 10px;"></p>
+                        <label for="newAgente">Agente dell'utente</label>
+                        <select id="newAgente" style="width: 100%; padding: 10px; margin: 10px 0; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 3px;"></select>
+                        <p id="avvisoAgenti" style="color: #ccc; margin-bottom: 10px;"></p>
+                    </div>
+                    <button onclick="creaUtente()">✅ Crea Utente</button>
+                </div>
+            </div>
+            <h3>📋 Utenti Esistenti</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Utente</th>
+                        <th>Ruolo</th>
+                        <th>Regione</th>
+                        <th>Agente</th>
+                        <th>Azioni</th>
+                    </tr>
+                </thead>
+                <tbody id="utentiTableBody"></tbody>
+            </table>
+        </div>
+        <div class="right-section"></div>
+    </div>
+</div>
+
+<script>
+// CONFIGURAZIONE
+let utenteLoggato = null;
+let ruoloLoggato = null;
+let clienteSelezionato = null;
+let scontoClienteSelezionato = 0;
+
+// DATI
+let utenti = [
+    { username: "fabio", password: "fabio", ruolo: "admin" }
+];
+let listiniData = [];
+let listiniSelezionati = new Set();
+let clientiData = [];
+let articoli = [];
+let offerteSalvate = [];
+let offertaApertaId = null;
+let numerazioneBozza = null;
+let selezioneNuovaOfferta = true;
+let navStack = ["splash"];
+let timerNotifica;
+let urlPdfOfferta = null;
+let versionePdfOfferta = 0;
+
+function mostraNotifica(messaggio) {
+    var notifica = document.getElementById("notifica");
+    notifica.textContent = messaggio;
+    clearTimeout(timerNotifica);
+    timerNotifica = setTimeout(function() { notifica.textContent = ""; }, 4000);
+}
+
+function normalizzaValore(valore) {
+    return String(valore || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("it-IT");
+}
+
+function agenteDelCliente(cliente, stessaRegione, anagrafica) {
+    if (!cliente) return "";
+    if (cliente.agente !== undefined && cliente.agente !== null) return cliente.agente;
+    if (!cliente.cod) return "";
+    var corrispondenti = (anagrafica || clientiData).filter(c => c.cod && String(c.cod) === String(cliente.cod));
+    if (corrispondenti.length !== 1) return "";
+    if (stessaRegione && normalizzaValore(corrispondenti[0].regione) !== normalizzaValore(cliente.regione)) return "";
+    return corrispondenti[0].agente;
+}
+
+function clienteVisibile(cliente) {
+    if (ruoloLoggato === "admin") return true;
+    var utente = utenti.find(u => u.username === utenteLoggato);
+    var regioneUtente = utente ? normalizzaValore(utente.regione) : "";
+    var agenteUtente = utente ? normalizzaValore(utente.agente) : "";
+    return Boolean(cliente && regioneUtente && agenteUtente &&
+        normalizzaValore(cliente.regione) === regioneUtente &&
+        normalizzaValore(agenteDelCliente(cliente, true)) === agenteUtente);
+}
+
+function nomeAgenteOfferta(cliente, anagrafica) {
+    return String(agenteDelCliente(cliente, false, anagrafica) || "").trim().replace(/\s+/g, " ") || "Senza agente";
+}
+
+function chiaveProgressivo(agente) {
+    return "agente:" + normalizzaValore(agente);
+}
+
+function leggiProgressivi() {
+    var progressivi = JSON.parse(localStorage.getItem("progressiviOfferte") || "{}");
+    if (!progressivi || Array.isArray(progressivi) || typeof progressivi !== "object" ||
+        Object.keys(progressivi).some(k => !k.startsWith("agente:") || k === "agente:" ||
+            !Number.isSafeInteger(progressivi[k]) || progressivi[k] < 0)) {
+        throw new Error("I progressivi delle offerte non sono validi.");
+    }
+    return progressivi;
+}
+
+function aggiornaProgressivi(progressivi, offerte) {
+    offerte.forEach(function(offerta) {
+        if (Number.isSafeInteger(offerta.numero) && offerta.numero > 0 && offerta.agenteNumerazione) {
+            var chiave = chiaveProgressivo(offerta.agenteNumerazione);
+            progressivi[chiave] = Math.max(progressivi[chiave] || 0, offerta.numero);
+        }
+    });
+}
+
+function prossimoProgressivo(progressivi, agente) {
+    var chiave = chiaveProgressivo(agente);
+    var numero = (progressivi[chiave] || 0) + 1;
+    if (!Number.isSafeInteger(numero)) throw new Error("Progressivo offerte esaurito per " + agente + ".");
+    progressivi[chiave] = numero;
+    return numero;
+}
+
+function migraNumeriOfferte(offerte, progressivi, anagrafica) {
+    var numeriUsati = new Set();
+    offerte.forEach(function(offerta) {
+        if (offerta.numero === undefined && offerta.agenteNumerazione === undefined) return;
+        if (!Number.isSafeInteger(offerta.numero) || offerta.numero < 1 ||
+            typeof offerta.agenteNumerazione !== "string" || !offerta.agenteNumerazione.trim()) {
+            throw new Error("Un'offerta contiene una numerazione non valida.");
+        }
+        var chiave = chiaveProgressivo(offerta.agenteNumerazione) + ":" + offerta.numero;
+        if (numeriUsati.has(chiave)) throw new Error("L'archivio contiene numeri di offerta duplicati per lo stesso agente.");
+        numeriUsati.add(chiave);
+    });
+    aggiornaProgressivi(progressivi, offerte);
+    offerte.slice().sort((a, b) =>
+        String(a.creata || a.modificata || "").localeCompare(String(b.creata || b.modificata || "")) ||
+        String(a.id || "").localeCompare(String(b.id || ""))
+    ).forEach(function(offerta) {
+        if (Number.isSafeInteger(offerta.numero) && offerta.numero > 0 && offerta.agenteNumerazione) return;
+        offerta.agenteNumerazione = nomeAgenteOfferta(offerta.cliente, anagrafica);
+        offerta.numero = prossimoProgressivo(progressivi, offerta.agenteNumerazione);
+        offerta.nome = offerta.numero + " - " + offerta.agenteNumerazione + " - " + (offerta.nome || "Senza cliente");
+    });
+}
+
+function conBloccoOfferte(operazione) {
+    if (!navigator.locks) {
+        return Promise.reject(new Error("Il browser non supporta la numerazione sicura. Apri l'app in una versione aggiornata di Chrome o Edge."));
+    }
+    return navigator.locks.request("generatore-offerte-numerazione", operazione);
+}
+
+function inizializzaNumerazione() {
+    return conBloccoOfferte(function() {
+        var offerte = JSON.parse(localStorage.getItem("offerteSalvate") || "[]");
+        var progressivi = leggiProgressivi();
+        migraNumeriOfferte(offerte, progressivi);
+        localStorage.setItem("progressiviOfferte", JSON.stringify(progressivi));
+        localStorage.setItem("offerteSalvate", JSON.stringify(offerte));
+        offerteSalvate = offerte;
+    });
+}
+
+function riservaNumeroOfferta(cliente) {
+    return conBloccoOfferte(function() {
+        var offerte = JSON.parse(localStorage.getItem("offerteSalvate") || "[]");
+        var progressivi = leggiProgressivi();
+        migraNumeriOfferte(offerte, progressivi);
+        var agente = nomeAgenteOfferta(cliente);
+        var numero = prossimoProgressivo(progressivi, agente);
+        localStorage.setItem("progressiviOfferte", JSON.stringify(progressivi));
+        localStorage.setItem("offerteSalvate", JSON.stringify(offerte));
+        offerteSalvate = offerte;
+        return { numero: numero, agente: agente };
+    });
+}
+
+function clientiVisibili() {
+    return clientiData.filter(clienteVisibile);
+}
+
+// CARICA DATI ALL'INIZIO
+window.addEventListener("load", function() {
+    console.log("Pagina caricata");
+    caricaStorage();
+});
+
+// LOGIN
+function apriLogin() {
+    caricaStorage();
+    var select = document.getElementById("utente");
+    select.innerHTML = '<option value="">Seleziona utente</option>';
+    utenti.forEach(function(utente) {
+        var option = document.createElement("option");
+        option.value = utente.username;
+        option.textContent = utente.username;
+        select.appendChild(option);
+    });
+    document.getElementById("password").value = "";
+    document.getElementById("ricordaPassword").checked = false;
+    document.getElementById("dimenticaAccessi").style.display = accessiRicordati().length ? "block" : "none";
+    document.getElementById("modal").classList.add("show");
+    select.focus();
+}
+
+function accessiRicordati() {
+    return JSON.parse(localStorage.getItem("accessiRicordati") || "[]");
+}
+
+function selezionaUtenteAccesso() {
+    var username = document.getElementById("utente").value;
+    var utente = utenti.find(x => x.username === username);
+    var ricordato = utente && accessiRicordati().includes(username);
+    document.getElementById("password").value = "";
+    document.getElementById("ricordaPassword").checked = Boolean(ricordato);
+    if (ricordato) {
+        document.getElementById("password").value = utente.password;
+        verificaLogin();
+    }
+}
+
+function dimenticaAccessi() {
+    if (confirm("Dimenticare tutti gli accessi salvati su questo browser?")) {
+        localStorage.removeItem("accessiRicordati");
+        localStorage.removeItem("ultimoUtente");
+        localStorage.removeItem("ultimaPassword");
+        document.getElementById("dimenticaAccessi").style.display = "none";
+        document.getElementById("ricordaPassword").checked = false;
+        document.getElementById("password").value = "";
+    }
+}
+
+async function verificaLogin() {
+    var u = document.getElementById("utente").value;
+    var p = document.getElementById("password").value;
+    
+    var utente = utenti.find(x => x.username === u && x.password === p);
+    
+    if (utente) {
+        utenteLoggato = utente.username;
+        ruoloLoggato = utente.ruolo;
+        
+        var ricordati = accessiRicordati().filter(nome => nome !== u);
+        if (document.getElementById("ricordaPassword").checked) ricordati.push(u);
+        localStorage.setItem("accessiRicordati", JSON.stringify(ricordati));
+        localStorage.removeItem("ultimoUtente");
+        localStorage.removeItem("ultimaPassword");
+        document.getElementById("password").value = "";
+        
+        caricaStorage();
+        try {
+            await inizializzaNumerazione();
+        } catch (error) {
+            utenteLoggato = null;
+            ruoloLoggato = null;
+            alert("Impossibile preparare la numerazione delle offerte: " + error.message);
+            return;
+        }
+        if (ruoloLoggato !== "admin" && !clienteVisibile(clienteSelezionato)) {
+            clienteSelezionato = null;
+            scontoClienteSelezionato = 0;
+            articoli = [];
+            offertaApertaId = null;
+            numerazioneBozza = null;
+        }
+        document.getElementById("modal").classList.remove("show");
+        document.getElementById("splash").classList.remove("active");
+        
+        mostraHome();
+        mostraNotifica("✅ Accesso concesso - Ruolo: " + ruoloLoggato.toUpperCase());
+    } else {
+        alert("❌ Credenziali errate");
+    }
+}
+
+function logout() {
+    utenteLoggato = null;
+    ruoloLoggato = null;
+    navStack = ["splash"];
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById("splash").classList.add("active");
+}
+
+// NAVIGAZIONE
+function mostraHome() {
+    document.getElementById("usernameDisplay").innerText = utenteLoggato;
+    document.getElementById("roleDisplay").innerText = ruoloLoggato.toUpperCase();
+    var avviso = document.getElementById("avvisoRegioneHome");
+    var utente = utenti.find(u => u.username === utenteLoggato);
+    avviso.style.display = ruoloLoggato === "admin" ? "none" : "block";
+    avviso.textContent = utente && normalizzaValore(utente.regione) && normalizzaValore(utente.agente)
+        ? "Clienti e offerte visibili per la regione " + utente.regione + " e l'agente " + utente.agente + "."
+        : "Regione o agente non assegnati: chiedi a un amministratore di completarli.";
+    
+    var homeButtons = document.getElementById("homeButtons");
+    homeButtons.innerHTML = "";
+    
+    // Tutti gli utenti vedono questi
+    var html = '<button onclick="iniziaGeneraOfferta()">📄 Genera Offerta</button>';
+    html += '<button onclick="goToPage(\'listini\')">📋 Listini</button>';
+    html += '<button onclick="goToPage(\'clienti\')">👥 Clienti</button>';
+    html += '<button onclick="goToPage(\'offerteSalvatePage\')">📂 Visualizza offerte</button>';
+    
+    // Solo admin
+    if (ruoloLoggato === "admin") {
+        html += '<button onclick="goToPage(\'creaUtente\')" style="background: #00cc00;">👨‍💼 Crea Utente</button>';
+        html += '<button onclick="esportaDatiBackup()" style="background: #00aa00; margin-top: 20px;">💾 Scarica Backup</button>';
+        html += '<button onclick="importaDatiBackup()" style="background: #0088cc;">📥 Ripristina Backup</button>';
+    }
+    
+    homeButtons.innerHTML = html;
+    
+    navStack = ["home"];
+    goToPage("home");
+}
+
+function iniziaGeneraOfferta() {
+    clienteSelezionato = null;
+    scontoClienteSelezionato = 0;
+    offertaApertaId = null;
+    numerazioneBozza = null;
+    selezioneNuovaOfferta = true;
+    goToPage("clienteOfferta");
+}
+
+function aggiornaAzioneClienteOfferta() {
+    document.getElementById("azioneClienteOfferta").textContent = selezioneNuovaOfferta
+        ? "Crea nuova offerta ➡️" : "Torna all'offerta ➡️";
+}
+
+async function confermaClienteOfferta() {
+    if (!document.getElementById("selectCliente").value || !clienteSelezionato) {
+        alert("Seleziona un cliente prima di procedere.");
+        document.getElementById("selectCliente").focus();
+        return;
+    }
+    if (!clienteVisibile(clienteSelezionato)) {
+        alert("Il cliente non corrisponde alla regione e all'agente assegnati al tuo utente.");
+        return;
+    }
+    if (selezioneNuovaOfferta) {
+        var bottone = document.getElementById("azioneClienteOfferta");
+        var select = document.getElementById("selectCliente");
+        bottone.disabled = true;
+        select.disabled = true;
+        try {
+            numerazioneBozza = await riservaNumeroOfferta(clienteSelezionato);
+            articoli = [];
+            offertaApertaId = null;
+            salvaStorage();
+        } catch (error) {
+            alert("Impossibile creare l'offerta: " + error.message);
+            return;
+        } finally {
+            bottone.disabled = false;
+            select.disabled = false;
+        }
+    }
+    selezioneNuovaOfferta = false;
+    aggiornaAzioneClienteOfferta();
+    goToPage("offerte");
+}
+
+function goToPage(pageId) {
+    if (pageId === "creaUtente" && ruoloLoggato !== "admin") {
+        alert("❌ Accesso riservato agli admin");
+        return;
+    }
+    if (pageId === "listinoOfferta" && document.getElementById("listinoOfferta").classList.contains("active")) {
+        document.getElementById("offertaFiltroCodice").focus();
+        return;
+    }
+    
+    if (pageId !== "listinoOfferta" && navStack[navStack.length - 1] === "listinoOfferta") navStack.pop();
+    document.getElementById("offerte").classList.toggle("con-listino", pageId === "listinoOfferta");
+    document.querySelectorAll(".page").forEach(p => {
+        if (pageId !== "listinoOfferta" || p.id !== "offerte") p.classList.remove("active");
+    });
+    document.getElementById(pageId).classList.add("active");
+    navStack.push(pageId);
+    
+    if (pageId === "clienteOfferta") {
+        aggiornaSelectClienti();
+        aggiornaAzioneClienteOfferta();
+    }
+    if (pageId === "offerte") {
+        aggiornaArticoli();
+    }
+    if (pageId === "listinoOfferta") {
+        aggiornaOpzioniRicerca(listiniData, [
+            { id: "offertaOpzioniCodice", campo: "cod" },
+            { id: "offertaOpzioniDescrizione", campo: "desc" },
+            { id: "offertaOpzioniCategoria", campo: "categoria" }
+        ]);
+        filtraListinoOfferta();
+        document.getElementById("offertaFiltroCodice").focus();
+    }
+    if (pageId === "listini") {
+        mostraListiniPage();
+        aggiornaListini();
+    }
+    if (pageId === "clienti") {
+        mostraClientiPage();
+        aggiornaClienti();
+    }
+    if (pageId === "offerteSalvatePage") aggiornaOfferteSalvate();
+    if (pageId === "creaUtente") aggiornaUtenti();
+}
+
+function mostraListiniPage() {
+    var div = document.getElementById("caricaListiniAdmin");
+    if (ruoloLoggato === "admin") {
+        div.style.display = "block";
+    } else {
+        div.style.display = "none";
+    }
+}
+
+function mostraClientiPage() {
+    var div = document.getElementById("caricaClientiAdmin");
+    if (ruoloLoggato === "admin") {
+        div.style.display = "block";
+    } else {
+        div.style.display = "none";
+    }
+}
+
+async function tornaIndietro() {
+    if (navStack.length > 1) {
+        if (document.getElementById("offerte").classList.contains("active")) {
+            if (articoli.some(a => !a.isDesc)) {
+                if (!await salvaOfferta(false)) return;
+                alert("L'offerta è stata salvata automaticamente.");
+            } else if (articoli.length) {
+                alert("L'offerta non contiene prodotti: resta nella bozza, ma non è stata salvata nell'archivio.");
+            }
+            mostraHome();
+            return;
+        }
+        navStack.pop();
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        document.getElementById(navStack[navStack.length - 1]).classList.add("active");
+    }
+}
+
+function chiudiListinoOfferta() {
+    document.getElementById("listinoOfferta").classList.remove("active");
+    document.getElementById("offerte").classList.remove("con-listino");
+    if (navStack[navStack.length - 1] === "listinoOfferta") navStack.pop();
+    document.querySelector("#offerte button[onclick=\"goToPage('listinoOfferta')\"]").focus();
+}
+
+// STORAGE
+function salvaStorage() {
+    localStorage.setItem("utenti", JSON.stringify(utenti));
+    localStorage.setItem("listini", JSON.stringify(listiniData));
+    localStorage.setItem("clienti", JSON.stringify(clientiData));
+    if (ruoloLoggato === "user" && utenteLoggato) {
+        localStorage.setItem("bozzaOffertaUtente:" + utenteLoggato, JSON.stringify({
+            articoli: articoli, cliente: clienteSelezionato, offertaId: offertaApertaId, numerazione: numerazioneBozza
+        }));
+    } else {
+        localStorage.setItem("articoli", JSON.stringify(articoli));
+        localStorage.setItem("clienteBozzaOfferta", JSON.stringify(clienteSelezionato));
+        localStorage.setItem("offertaApertaId", JSON.stringify(offertaApertaId));
+        localStorage.setItem("numerazioneBozzaOfferta", JSON.stringify(numerazioneBozza));
+    }
+}
+
+function caricaStorage() {
+    var u = localStorage.getItem("utenti");
+    if (u) utenti = JSON.parse(u);
+    
+    listiniData = JSON.parse(localStorage.getItem("listini") || "[]");
+    clientiData = JSON.parse(localStorage.getItem("clienti") || "[]");
+    articoli = JSON.parse(localStorage.getItem("articoli") || "[]");
+    offerteSalvate = JSON.parse(localStorage.getItem("offerteSalvate") || "[]");
+    clienteSelezionato = JSON.parse(localStorage.getItem("clienteBozzaOfferta") || "null");
+    offertaApertaId = JSON.parse(localStorage.getItem("offertaApertaId") || "null");
+    numerazioneBozza = JSON.parse(localStorage.getItem("numerazioneBozzaOfferta") || "null");
+    if (ruoloLoggato === "user" && utenteLoggato) {
+        var bozzaUtente = localStorage.getItem("bozzaOffertaUtente:" + utenteLoggato);
+        if (bozzaUtente) {
+            var bozza = JSON.parse(bozzaUtente);
+            articoli = bozza.articoli;
+            clienteSelezionato = bozza.cliente;
+            offertaApertaId = bozza.offertaId;
+            numerazioneBozza = bozza.numerazione || null;
+        } else {
+            articoli = [];
+            clienteSelezionato = null;
+            offertaApertaId = null;
+            numerazioneBozza = null;
+        }
+    }
+    scontoClienteSelezionato = clienteSelezionato ? clienteSelezionato.sconto : 0;
+}
+
+// CREA UTENTE
+function regioniClienti() {
+    var regioni = new Map();
+    clientiData.forEach(function(cliente) {
+        var nome = String(cliente.regione || "").trim().replace(/\s+/g, " ");
+        var chiave = normalizzaValore(nome);
+        if (chiave && !regioni.has(chiave)) regioni.set(chiave, nome);
+    });
+    return Array.from(regioni.values()).sort((a, b) => a.localeCompare(b, "it"));
+}
+
+function compilaRegioni(select, selezionata) {
+    var regioni = regioniClienti();
+    select.innerHTML = "";
+    var vuota = document.createElement("option");
+    vuota.value = "";
+    vuota.textContent = "Seleziona regione";
+    select.appendChild(vuota);
+    regioni.forEach(function(regione) {
+        var option = document.createElement("option");
+        option.value = regione;
+        option.textContent = regione;
+        select.appendChild(option);
+    });
+    var corrente = regioni.find(r => normalizzaValore(r) === normalizzaValore(selezionata));
+    if (!corrente && selezionata) {
+        var precedente = document.createElement("option");
+        precedente.value = selezionata;
+        precedente.textContent = selezionata + " (non presente nei clienti)";
+        select.appendChild(precedente);
+        corrente = selezionata;
+    }
+    select.value = corrente || "";
+}
+
+function agentiClienti(regione) {
+    var agenti = new Map();
+    if (!normalizzaValore(regione)) return [];
+    clientiData.forEach(function(cliente) {
+        var nome = String(cliente.agente || "").trim().replace(/\s+/g, " ");
+        var chiave = normalizzaValore(nome);
+        if (normalizzaValore(cliente.regione) === normalizzaValore(regione) && chiave && !agenti.has(chiave)) agenti.set(chiave, nome);
+    });
+    return Array.from(agenti.values()).sort((a, b) => a.localeCompare(b, "it"));
+}
+
+function compilaAgenti(select, regione, selezionato) {
+    var agenti = agentiClienti(regione);
+    select.innerHTML = "";
+    var vuota = document.createElement("option");
+    vuota.value = "";
+    vuota.textContent = "Seleziona agente";
+    select.appendChild(vuota);
+    agenti.forEach(function(agente) {
+        var option = document.createElement("option");
+        option.value = agente;
+        option.textContent = agente;
+        select.appendChild(option);
+    });
+    var corrente = agenti.find(a => normalizzaValore(a) === normalizzaValore(selezionato));
+    if (!corrente && selezionato && regione) {
+        var precedente = document.createElement("option");
+        precedente.value = selezionato;
+        precedente.textContent = selezionato + " (non presente nei clienti)";
+        select.appendChild(precedente);
+        corrente = selezionato;
+    }
+    select.value = corrente || "";
+    select.disabled = !regione || (!agenti.length && !corrente);
+}
+
+function aggiornaAgentiNuovoUtente() {
+    var regione = document.getElementById("newRegione").value;
+    var select = document.getElementById("newAgente");
+    var corrente = agentiClienti(regione).find(a => normalizzaValore(a) === normalizzaValore(select.value));
+    compilaAgenti(select, regione, corrente);
+    document.getElementById("avvisoAgenti").textContent = !regione
+        ? "Seleziona prima una regione."
+        : agentiClienti(regione).length ? "Gli agenti provengono dai clienti della regione selezionata."
+        : "Nessun agente nei clienti di questa regione. Carica un file clienti con la colonna Agente.";
+}
+
+function aggiornaCampoRegioneUtente() {
+    var isUser = document.getElementById("newRole").value === "user";
+    document.getElementById("campoRegioneUtente").style.display = isUser ? "block" : "none";
+    document.getElementById("avvisoRegioni").textContent = regioniClienti().length
+        ? "Le regioni provengono dai clienti caricati." : "Carica un file clienti con la colonna Regione per assegnare una regione.";
+}
+
+function creaUtente() {
+    if (ruoloLoggato !== "admin") {
+        alert("Accesso riservato agli amministratori.");
+        return;
+    }
+    var username = document.getElementById("newUsername").value.trim();
+    var password = document.getElementById("newPassword").value.trim();
+    var role = document.getElementById("newRole").value;
+    var regione = document.getElementById("newRegione").value;
+    
+    if (!username || !password) {
+        alert("❌ Compila tutti i campi");
+        return;
+    }
+    
+    if (utenti.find(x => x.username === username)) {
+        alert("❌ Utente già esiste");
+        return;
+    }
+    if (role === "user" && !regioniClienti().some(r => normalizzaValore(r) === normalizzaValore(regione) && normalizzaValore(r))) {
+        alert("Seleziona una regione presente nel file clienti.");
+        document.getElementById("newRegione").focus();
+        return;
+    }
+    var agente = document.getElementById("newAgente").value;
+    if (role === "user" && !agentiClienti(regione).some(a => normalizzaValore(a) === normalizzaValore(agente) && normalizzaValore(a))) {
+        alert("Seleziona un agente presente nei clienti della regione scelta.");
+        document.getElementById("newAgente").focus();
+        return;
+    }
+    
+    utenti.push({ username: username, password: password, ruolo: role, regione: role === "user" ? regione : "", agente: role === "user" ? agente : "" });
+    salvaStorage();
+    
+    document.getElementById("newUsername").value = "";
+    document.getElementById("newPassword").value = "";
+    document.getElementById("newRole").value = "user";
+    document.getElementById("newRegione").value = "";
+    document.getElementById("newAgente").value = "";
+    
+    aggiornaUtenti();
+    mostraNotifica("✅ Utente '" + username + "' creato con ruolo " + role.toUpperCase());
+}
+
+function eliminaUtente(username) {
+    if (username === "fabio") {
+        alert("❌ Non puoi eliminare l'utente admin principale");
+        return;
+    }
+    
+    if (confirm("Eliminare utente '" + username + "'?")) {
+        utenti = utenti.filter(x => x.username !== username);
+        localStorage.setItem("accessiRicordati", JSON.stringify(accessiRicordati().filter(nome => nome !== username)));
+        salvaStorage();
+        aggiornaUtenti();
+    }
+}
+
+function aggiornaUtenti() {
+    compilaRegioni(document.getElementById("newRegione"), document.getElementById("newRegione").value);
+    aggiornaAgentiNuovoUtente();
+    aggiornaCampoRegioneUtente();
+    var tbody = document.getElementById("utentiTableBody");
+    tbody.innerHTML = "";
+    
+    utenti.forEach(u => {
+        var row = document.createElement("tr");
+        var nome = document.createElement("td");
+        nome.textContent = u.username;
+        row.appendChild(nome);
+        var ruolo = document.createElement("td");
+        var testoRuolo = document.createElement("strong");
+        testoRuolo.textContent = u.ruolo.toUpperCase();
+        ruolo.appendChild(testoRuolo);
+        row.appendChild(ruolo);
+        var cellaRegione = document.createElement("td");
+        var cellaAgente = document.createElement("td");
+        if (u.ruolo === "admin") {
+            cellaRegione.textContent = "Tutte le regioni";
+            cellaAgente.textContent = "Tutti gli agenti";
+        } else {
+            var select = document.createElement("select");
+            select.setAttribute("aria-label", "Regione di " + u.username);
+            compilaRegioni(select, u.regione);
+            var selectAgente = document.createElement("select");
+            selectAgente.setAttribute("aria-label", "Agente di " + u.username);
+            compilaAgenti(selectAgente, u.regione, u.agente);
+            select.addEventListener("change", function() {
+                u.regione = select.value;
+                var corrente = agentiClienti(u.regione).find(a => normalizzaValore(a) === normalizzaValore(u.agente));
+                u.agente = corrente || "";
+                compilaAgenti(selectAgente, u.regione, u.agente);
+                salvaStorage();
+                mostraNotifica("Regione aggiornata per " + u.username + ". Se necessario, seleziona l'agente.");
+            });
+            selectAgente.addEventListener("change", function() {
+                u.agente = selectAgente.value;
+                salvaStorage();
+                mostraNotifica("Agente aggiornato per " + u.username + ".");
+            });
+            cellaRegione.appendChild(select);
+            cellaAgente.appendChild(selectAgente);
+        }
+        row.appendChild(cellaRegione);
+        row.appendChild(cellaAgente);
+        var azioni = document.createElement("td");
+        if (u.username === "fabio") {
+            azioni.textContent = "(protetto)";
+        } else {
+            var bottone = document.createElement("button");
+            bottone.className = "btn-delete";
+            bottone.textContent = "❌";
+            bottone.setAttribute("aria-label", "Elimina " + u.username);
+            bottone.addEventListener("click", function() { eliminaUtente(u.username); });
+            azioni.appendChild(bottone);
+        }
+        row.appendChild(azioni);
+        tbody.appendChild(row);
+    });
+}
+
+// CARICA LISTINI
+function caricaListini() {
+    var file = document.getElementById("fileListini").files[0];
+    if (!file) { alert("Seleziona file"); return; }
+    
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            var data = new Uint8Array(e.target.result);
+            var readOptions = { type: 'array' };
+            if (/\.xls$/i.test(file.name)) readOptions.codepage = 1252;
+            var workbook = XLSX.read(data, readOptions);
+            var sheet = workbook.Sheets[workbook.SheetNames[0]];
+            var rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            
+            if (rows.length < 2) {
+                alert("❌ File vuoto");
+                return;
+            }
+            
+            // Leggi intestazione (prima riga)
+            var header = rows[0].map(h => (h || "").toString().toLowerCase().trim());
+            var colCod = header.indexOf("cod.");
+            var colDesc = header.indexOf("descrizione");
+            var colCategoria = header.indexOf("categoria");
+            var colUdm = header.indexOf("cod. udm");
+            var colListino1 = header.indexOf("listino 1");
+            var colDisponibilita = header.indexOf("q.tà disponibile");
+            
+            // Default indices if not found
+            if (colCod === -1) colCod = 0;
+            if (colDesc === -1) colDesc = 1;
+            if (colCategoria === -1) colCategoria = 3;
+            if (colUdm === -1) colUdm = 5;
+            if (colListino1 === -1) colListino1 = 7;
+            if (colDisponibilita === -1) colDisponibilita = 47;
+            
+            var importedListini = [];
+            var count = 0;
+            
+            // Leggi righe (dal 2 in poi, escludendo intestazione)
+            for (var i = 1; i < rows.length; i++) {
+                var row = rows[i];
+                if (row[colCod] && row[colCod].toString().trim() !== "") {
+                    var disponibilita = parseInt(row[colDisponibilita]) || 0;
+                    var prezzo = parseFloat(row[colListino1]) || 0;
+                    
+                    importedListini.push({
+                        id: Date.now() + "_" + Math.floor(Math.random() * 100000),
+                        cod: row[colCod].toString().trim(),
+                        desc: (row[colDesc] || "").toString().trim(),
+                        categoria: (row[colCategoria] || "").toString().trim(),
+                        disp: disponibilita,
+                        prezzo: prezzo,
+                        udm: (row[colUdm] || "pz").toString().trim()
+                    });
+                    count++;
+                }
+            }
+
+            var replaceListini = count > 0 && listiniData.length > 0 &&
+                confirm("Sostituire i listini già salvati con quelli del file?\nOK = sostituisci, Annulla = aggiungi.");
+            listiniData = replaceListini ? importedListini : listiniData.concat(importedListini);
+            
+            salvaStorage();
+            aggiornaListini();
+            mostraNotifica("✅ Caricati " + count + " articoli dal listino");
+        } catch (error) {
+            alert("❌ Errore caricamento: " + error.message);
+            console.log(error);
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+// CARICA CLIENTI
+function caricaClienti() {
+    var file = document.getElementById("fileClienti").files[0];
+    if (!file) { alert("Seleziona file"); return; }
+    
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            var data = new Uint8Array(e.target.result);
+            var readOptions = { type: 'array' };
+            if (/\.xls$/i.test(file.name)) readOptions.codepage = 1252;
+            var workbook = XLSX.read(data, readOptions);
+            var sheet = workbook.Sheets[workbook.SheetNames[0]];
+            var rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            
+            if (rows.length < 2) {
+                alert("❌ File vuoto");
+                return;
+            }
+            
+            // Leggi intestazione (prima riga)
+            var header = rows[0].map(h => (h || "").toString().toLowerCase().trim());
+            var colCod = header.indexOf("cod.");
+            var colPartitaIva = header.indexOf("partita iva");
+            var colDenominazione = header.indexOf("denominazione");
+            var colIndirizzo = header.indexOf("indirizzo");
+            var colCap = header.indexOf("cap");
+            var colCitta = header.indexOf("città");
+            var colProv = header.indexOf("prov.");
+            var colRegione = header.indexOf("regione");
+            var colSconto = header.indexOf("sconti");
+            var colAgente = header.indexOf("agente");
+            
+            // Default indices if not found
+            if (colCod === -1) colCod = 0;
+            if (colPartitaIva === -1) colPartitaIva = 2;
+            if (colDenominazione === -1) colDenominazione = 3;
+            if (colIndirizzo === -1) colIndirizzo = 4;
+            if (colCap === -1) colCap = 5;
+            if (colCitta === -1) colCitta = 6;
+            if (colProv === -1) colProv = 7;
+            if (colRegione === -1) colRegione = 8;
+            if (colSconto === -1) colSconto = 18;
+            
+            var importedClienti = [];
+            var count = 0;
+            
+            // Leggi righe (dal 2 in poi, escludendo intestazione)
+            for (var i = 1; i < rows.length; i++) {
+                var row = rows[i];
+                if (row[colDenominazione] && row[colDenominazione].toString().trim() !== "") {
+                    var indirizzo_completo = (row[colIndirizzo] || "").toString().trim() + " " + (row[colCap] || "").toString().trim() + " " + (row[colCitta] || "").toString().trim();
+                    var sconto_str = (row[colSconto] || "0").toString();
+                    var sconto = parseFloat(sconto_str.replace("%", "").trim()) || 0;
+                    
+                    importedClienti.push({
+                        id: Date.now() + "_" + Math.floor(Math.random() * 100000),
+                        cod: row[colCod] ? row[colCod].toString().trim() : "",
+                        partitaIva: row[colPartitaIva] ? row[colPartitaIva].toString().trim() : "",
+                        ragione: row[colDenominazione].toString().trim(),
+                        indirizzo: indirizzo_completo.trim(),
+                        provincia: row[colProv] ? row[colProv].toString().trim() : "",
+                        regione: row[colRegione] ? row[colRegione].toString().trim() : "",
+                        agente: colAgente !== -1 && row[colAgente] != null ? row[colAgente].toString().trim() : "",
+                        sconto: sconto
+                    });
+                    count++;
+                }
+            }
+
+            var replaceClienti = count > 0 && clientiData.length > 0 &&
+                confirm("Sostituire i clienti già salvati con quelli del file?\nOK = sostituisci, Annulla = aggiungi.");
+            clientiData = replaceClienti ? importedClienti : clientiData.concat(importedClienti);
+            
+            salvaStorage();
+            aggiornaClienti();
+            aggiornaSelectClienti();
+            mostraNotifica("✅ Caricati " + count + " clienti dal file Excel");
+        } catch (error) {
+            alert("❌ Errore caricamento: " + error.message);
+            console.log(error);
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+// CLIENTE E SCONTO
+function aggiornaSelectClienti() {
+    var select = document.getElementById("selectCliente");
+    select.innerHTML = '<option value="">--- Seleziona cliente ---</option>';
+    var disponibili = clientiVisibili();
+    
+    disponibili.forEach(c => {
+        var option = document.createElement("option");
+        option.value = c.id;
+        option.textContent = c.ragione + " (" + c.sconto + "%)";
+        select.appendChild(option);
+    });
+    if (clienteSelezionato && clienteVisibile(clienteSelezionato) && !disponibili.some(c => String(c.id) === String(clienteSelezionato.id))) {
+        var option = document.createElement("option");
+        option.value = clienteSelezionato.id;
+        option.textContent = clienteSelezionato.ragione + " (cliente dell'offerta)";
+        select.appendChild(option);
+    }
+    select.value = clienteSelezionato ? clienteSelezionato.id : "";
+    caricaClienteSconto();
+}
+
+function caricaClienteSconto() {
+    var selectId = document.getElementById("selectCliente").value;
+    
+    if (!selectId) {
+        clienteSelezionato = null;
+        scontoClienteSelezionato = 0;
+        document.getElementById("datiClienteBox").style.display = "none";
+    } else {
+        var cliente = clienteSelezionato && clienteVisibile(clienteSelezionato) && String(clienteSelezionato.id) === selectId
+            ? clienteSelezionato : clientiVisibili().find(c => String(c.id) === selectId);
+        if (cliente) {
+            clienteSelezionato = cliente;
+            scontoClienteSelezionato = cliente.sconto;
+            
+            document.getElementById("codClienteDisplay").textContent = cliente.cod || "-";
+            document.getElementById("nomeClienteDisplay").textContent = cliente.ragione;
+            document.getElementById("agenteClienteDisplay").textContent = agenteDelCliente(cliente) || "-";
+            document.getElementById("pivaClienteDisplay").textContent = cliente.partitaIva || "-";
+            document.getElementById("indirizzoClienteDisplay").textContent = cliente.indirizzo;
+            document.getElementById("provClienteDisplay").textContent = cliente.provincia || "-";
+            document.getElementById("regClienteDisplay").textContent = cliente.regione || "-";
+            document.getElementById("scontoClienteDisplay").textContent = cliente.sconto;
+            document.getElementById("datiClienteBox").style.display = "block";
+        }
+    }
+    document.getElementById("clienteOffertaRiepilogo").textContent = "Cliente: " + (clienteSelezionato ? clienteSelezionato.ragione : "nessuno");
+    aggiornaArticoli();
+    salvaStorage();
+}
+
+function scontoArticolo(articolo) {
+    return articolo.scontoManuale === undefined ? scontoClienteSelezionato : articolo.scontoManuale;
+}
+
+function totaleArticolo(articolo) {
+    return articolo.qta * articolo.prezzo * (1 - scontoArticolo(articolo) / 100);
+}
+
+function calcolaTotaliOfferta() {
+    var subtotale = articoli.filter(a => !a.isDesc).reduce((sum, a) => sum + (a.qta * a.prezzo), 0);
+    var totale = articoli.filter(a => !a.isDesc).reduce((sum, a) => sum + totaleArticolo(a), 0);
+    var scontoAmount = subtotale - totale;
+    
+    document.getElementById("subtotaleDisplay").textContent = "€" + subtotale.toFixed(2);
+    
+    if (scontoAmount > 0) {
+        document.getElementById("scontoAmmountDisplay").textContent = "-€" + scontoAmount.toFixed(2);
+        document.getElementById("scontoRow").style.display = "block";
+    } else {
+        document.getElementById("scontoRow").style.display = "none";
+    }
+    
+    document.getElementById("totaleDisplay").textContent = "€" + totale.toFixed(2);
+    
+    return { subtotale: subtotale, sconto: scontoAmount, totale: totale };
+}
+
+// ARTICOLI OFFERTA
+function nuovoIdArticolo() {
+    return articoli.reduce((id, articolo) => Math.max(id, Number(articolo.id) + 1 || 0), Date.now());
+}
+
+function apriProdottoLibero() {
+    document.getElementById("formProdottoLibero").reset();
+    document.getElementById("modalProdottoLibero").classList.add("show");
+    document.getElementById("prodottoCodice").focus();
+}
+
+function chiudiProdottoLibero() {
+    document.getElementById("modalProdottoLibero").classList.remove("show");
+}
+
+function aggiungiProdottoLibero(event) {
+    event.preventDefault();
+    var descrizione = document.getElementById("prodottoDescrizione").value.trim();
+    if (!descrizione) {
+        alert("Inserisci una descrizione per il prodotto.");
+        document.getElementById("prodottoDescrizione").focus();
+        return;
+    }
+    articoli.push({
+        id: nuovoIdArticolo(),
+        cod: document.getElementById("prodottoCodice").value.trim(),
+        desc: descrizione,
+        qta: Number(document.getElementById("prodottoQuantita").value),
+        disp: Number(document.getElementById("prodottoDisponibilita").value),
+        prezzo: Number(document.getElementById("prodottoPrezzo").value),
+        scontoManuale: Number(document.getElementById("prodottoSconto").value)
+    });
+    salvaStorage();
+    aggiornaArticoli();
+    chiudiProdottoLibero();
+}
+
+function aggiungiDescrizione() {
+    var desc = prompt("Descrizione aggiuntiva:");
+    if (desc) {
+        articoli.push({
+            id: nuovoIdArticolo(),
+            isDesc: true,
+            desc: desc
+        });
+        salvaStorage();
+        aggiornaArticoli();
+    }
+}
+
+function eliminaOfferta() {
+    if (confirm("Eliminare gli articoli della bozza? Le offerte salvate non saranno eliminate.")) {
+        articoli = [];
+        offertaApertaId = null;
+        numerazioneBozza = null;
+        salvaStorage();
+        aggiornaArticoli();
+    }
+}
+
+function nuovaOfferta() {
+    articoli = [];
+    clienteSelezionato = null;
+    scontoClienteSelezionato = 0;
+    offertaApertaId = null;
+    numerazioneBozza = null;
+    selezioneNuovaOfferta = true;
+    salvaStorage();
+    goToPage("clienteOfferta");
+}
+
+async function salvaOfferta(esci) {
+    if (ruoloLoggato !== "admin" && !clienteVisibile(clienteSelezionato)) {
+        alert("Non puoi salvare un'offerta per un cliente fuori dalla regione o dall'agente assegnati.");
+        return false;
+    }
+    if (!articoli.some(a => !a.isDesc)) {
+        alert("Aggiungi almeno un prodotto prima di salvare l'offerta.");
+        return false;
+    }
+    var offerta;
+    try {
+        offerta = await conBloccoOfferte(function() {
+            var archivio = JSON.parse(localStorage.getItem("offerteSalvate") || "[]");
+            var progressivi = leggiProgressivi();
+            migraNumeriOfferte(archivio, progressivi);
+            var ora = new Date();
+            var esistente = archivio.find(o => o.id === offertaApertaId);
+            var creata = esistente ? esistente.creata : ora.toISOString();
+            var cliente = clienteSelezionato ? JSON.parse(JSON.stringify(clienteSelezionato)) : null;
+            var numerazione = esistente ? { numero: esistente.numero, agente: esistente.agenteNumerazione } : numerazioneBozza;
+            if (!numerazione) {
+                var agente = nomeAgenteOfferta(cliente);
+                numerazione = { numero: prossimoProgressivo(progressivi, agente), agente: agente };
+            }
+            if (!esistente && archivio.some(o => o.numero === numerazione.numero &&
+                chiaveProgressivo(o.agenteNumerazione) === chiaveProgressivo(numerazione.agente))) {
+                throw new Error("Il numero della bozza è già presente nell'archivio. Crea una nuova offerta.");
+            }
+            var risultato = {
+                id: esistente ? esistente.id : Date.now() + "_" + Math.random().toString(36).slice(2),
+                numero: numerazione.numero,
+                agenteNumerazione: numerazione.agente,
+                nome: numerazione.numero + " - " + numerazione.agente + " - " + (cliente ? cliente.ragione : "Senza cliente") + " - " + new Date(creata).toLocaleString("it-IT"),
+                creata: creata,
+                modificata: ora.toISOString(),
+                cliente: cliente,
+                articoli: JSON.parse(JSON.stringify(articoli)),
+                totale: calcolaTotaliOfferta().totale
+            };
+            var aggiornate = archivio.filter(o => o.id !== risultato.id);
+            aggiornate.push(risultato);
+            localStorage.setItem("progressiviOfferte", JSON.stringify(progressivi));
+            localStorage.setItem("offerteSalvate", JSON.stringify(aggiornate));
+            numerazioneBozza = numerazione;
+            offerteSalvate = aggiornate;
+            return risultato;
+        });
+    } catch (error) {
+        alert("Impossibile salvare l'offerta: " + error.message);
+        return false;
+    }
+    offertaApertaId = offerta.id;
+    try {
+        salvaStorage();
+    } catch (error) {
+        alert("L'offerta è stata archiviata, ma non è stato possibile aggiornare la bozza: " + error.message);
+        return false;
+    }
+    aggiornaStatoOfferta();
+    if (esci !== false) {
+        mostraHome();
+        mostraNotifica("✅ Offerta salvata: " + offerta.nome);
+    }
+    return true;
+}
+
+function aggiornaStatoOfferta() {
+    var offerta = offerteSalvate.find(o => o.id === offertaApertaId);
+    document.getElementById("statoOfferta").textContent = offerta ? "Offerta aperta: " + offerta.nome :
+        numerazioneBozza ? "Nuova offerta: " + numerazioneBozza.numero + " - " + numerazioneBozza.agente : "Nuova offerta";
+}
+
+function aggiornaOfferteSalvate() {
+    offerteSalvate = JSON.parse(localStorage.getItem("offerteSalvate") || "[]");
+    var tbody = document.getElementById("offerteSalvateTableBody");
+    tbody.innerHTML = "";
+    var visibili = offerteSalvate.filter(o => clienteVisibile(o.cliente));
+    var messaggioVuoto = document.getElementById("nessunaOfferta");
+    messaggioVuoto.style.display = visibili.length ? "none" : "block";
+    messaggioVuoto.textContent = ruoloLoggato === "admin" ? "Non ci sono offerte salvate." : "Non ci sono offerte disponibili per la tua regione e il tuo agente.";
+    visibili.sort((a, b) => b.modificata.localeCompare(a.modificata)).forEach(function(offerta) {
+        var row = document.createElement("tr");
+        [offerta.nome, new Date(offerta.modificata).toLocaleString("it-IT"), "€" + offerta.totale.toFixed(2)].forEach(function(valore) {
+            var cella = document.createElement("td");
+            cella.textContent = valore;
+            row.appendChild(cella);
+        });
+        var cella = document.createElement("td");
+        var bottone = document.createElement("button");
+        bottone.className = "nav-btn";
+        bottone.textContent = "Apri";
+        bottone.addEventListener("click", function() { apriOffertaSalvata(offerta.id); });
+        cella.appendChild(bottone);
+        row.appendChild(cella);
+        tbody.appendChild(row);
+    });
+}
+
+function apriOffertaSalvata(id) {
+    var offerta = offerteSalvate.find(o => o.id === id);
+    if (!offerta || !clienteVisibile(offerta.cliente)) {
+        alert("Offerta non trovata.");
+        return;
+    }
+    if (articoli.length && !confirm("Aprire l'offerta? La bozza corrente sarà sostituita; salva prima eventuali modifiche.")) return;
+    articoli = JSON.parse(JSON.stringify(offerta.articoli));
+    clienteSelezionato = offerta.cliente ? JSON.parse(JSON.stringify(offerta.cliente)) : null;
+    scontoClienteSelezionato = clienteSelezionato ? clienteSelezionato.sconto : 0;
+    offertaApertaId = offerta.id;
+    numerazioneBozza = { numero: offerta.numero, agente: offerta.agenteNumerazione };
+    selezioneNuovaOfferta = false;
+    salvaStorage();
+    goToPage("clienteOfferta");
+    goToPage("offerte");
+}
+
+function eliminaArticolo(id) {
+    articoli = articoli.filter(a => a.id !== id);
+    salvaStorage();
+    aggiornaArticoli();
+}
+
+function aggiornaQta(id, qta) {
+    var a = articoli.find(x => x.id === id);
+    if (a) {
+        a.qta = parseInt(qta) || 0;
+        salvaStorage();
+        aggiornaArticoli();
+    }
+}
+
+function aggiornaScontoManuale(id, input) {
+    var articolo = articoli.find(a => a.id === id);
+    if (!articolo || articolo.scontoManuale === undefined) return;
+    if (!input.validity.valid || input.value === "") {
+        alert("Inserisci uno sconto compreso tra 0 e 100%.");
+        input.value = articolo.scontoManuale;
+        return;
+    }
+    articolo.scontoManuale = Number(input.value);
+    salvaStorage();
+    aggiornaArticoli();
+}
+
+// LISTINO PER L'OFFERTA
+function filtraListinoOfferta() {
+    var codice = document.getElementById("offertaFiltroCodice").value.toLowerCase();
+    var descrizione = document.getElementById("offertaFiltroDescrizione").value.toLowerCase();
+    var categoria = document.getElementById("offertaFiltroCategoria").value.toLowerCase();
+    var risultati = prodottiFiltrati(codice, descrizione, categoria);
+    var tbody = document.getElementById("listinoOffertaTableBody");
+    tbody.innerHTML = "";
+    document.getElementById("conteggioListinoOfferta").textContent = risultati.length + " articoli trovati";
+    risultati.forEach(function(prodotto) {
+        var row = document.createElement("tr");
+        [prodotto.cod, prodotto.desc, prodotto.categoria || "", prodotto.disp, "€" + prodotto.prezzo.toFixed(2), prodotto.udm].forEach(function(valore) {
+            var cella = document.createElement("td");
+            cella.textContent = valore;
+            row.appendChild(cella);
+        });
+        var cella = document.createElement("td");
+        var bottone = document.createElement("button");
+        bottone.className = "nav-btn";
+        bottone.textContent = "➕ Aggiungi";
+        bottone.setAttribute("aria-label", "Aggiungi " + prodotto.cod + " all'offerta");
+        bottone.addEventListener("click", function() {
+            articoli.push({
+                id: nuovoIdArticolo(),
+                cod: prodotto.cod,
+                desc: prodotto.desc,
+                qta: 1,
+                disp: prodotto.disp,
+                prezzo: prodotto.prezzo
+            });
+            salvaStorage();
+            aggiornaArticoli();
+            mostraNotifica("✅ Prodotto aggiunto all'offerta: " + prodotto.cod);
+        });
+        cella.appendChild(bottone);
+        row.appendChild(cella);
+        tbody.appendChild(row);
+    });
+}
+
+function resetFiltriListinoOfferta() {
+    document.getElementById("offertaFiltroCodice").value = "";
+    document.getElementById("offertaFiltroDescrizione").value = "";
+    document.getElementById("offertaFiltroCategoria").value = "";
+    filtraListinoOfferta();
+}
+
+// TABELLE
+function testoHtml(valore) {
+    var elemento = document.createElement("span");
+    elemento.textContent = valore;
+    return elemento.innerHTML;
+}
+
+function aggiornaArticoli() {
+    resettaPdfOfferta();
+    aggiornaStatoOfferta();
+    var tbody = document.getElementById("articoliTableBody");
+    tbody.innerHTML = "";
+    articoli.forEach(a => {
+        var row = document.createElement("tr");
+        if (a.isDesc) {
+            row.innerHTML = "<td colspan='8' style='color:#ff9800;'><strong>" + testoHtml(a.desc) + "</strong></td>";
+        } else {
+            var sconto = a.scontoManuale === undefined
+                ? scontoArticolo(a) + "%"
+                : "<input type='number' min='0' max='100' step='any' required aria-label='Sconto prodotto libero' value='" + a.scontoManuale + "' onchange='aggiornaScontoManuale(" + a.id + ", this)'>%";
+            row.innerHTML = "<td>" + testoHtml(a.cod) + "</td><td>" + testoHtml(a.desc) + "</td><td><input type='number' value='" + a.qta + "' onchange='aggiornaQta(" + a.id + ", this.value)'></td><td>" + a.disp + "</td><td>€" + a.prezzo.toFixed(2) + "</td><td>" + sconto + "</td><td style='color:#ff9800;'>€" + totaleArticolo(a).toFixed(2) + "</td><td><button class='btn-delete' onclick='eliminaArticolo(" + a.id + ")'>❌</button></td>";
+        }
+        tbody.appendChild(row);
+    });
+    
+    calcolaTotaliOfferta();
+}
+
+function aggiornaOpzioniRicerca(dati, configurazione) {
+    configurazione.forEach(function(config) {
+        var lista = document.getElementById(config.id);
+        lista.innerHTML = "";
+        var valori = new Set(dati.map(item => item[config.campo]).filter(Boolean).map(valore => valore.toString()));
+        Array.from(valori).sort((a, b) => a.localeCompare(b, "it")).forEach(function(valore) {
+            var opzione = document.createElement("option");
+            opzione.value = valore;
+            lista.appendChild(opzione);
+        });
+    });
+}
+
+function aggiornaListini() {
+    aggiornaOpzioniRicerca(listiniData, [
+        { id: "opzioniCodice", campo: "cod" },
+        { id: "opzioniDescrizione", campo: "desc" },
+        { id: "opzioniCategoria", campo: "categoria" }
+    ]);
+    var ids = new Set(listiniData.map(l => String(l.id)));
+    listiniSelezionati.forEach(id => { if (!ids.has(id)) listiniSelezionati.delete(id); });
+    filtraListiniAvanzato();
+}
+
+function aggiornaClienti() {
+    var visibili = clientiVisibili();
+    aggiornaOpzioniRicerca(visibili, [
+        { id: "opzioniRagione", campo: "ragione" },
+        { id: "opzioniIndirizzo", campo: "indirizzo" },
+        { id: "opzioniPartitaIva", campo: "partitaIva" }
+    ]);
+    var tbody = document.getElementById("clientiTableBody");
+    tbody.innerHTML = "";
+    var thDelete = document.getElementById("thDelete2");
+    
+    if (ruoloLoggato === "admin") {
+        thDelete.style.display = "table-cell";
+    } else {
+        thDelete.style.display = "none";
+    }
+    
+    visibili.forEach(c => {
+        var row = document.createElement("tr");
+        var deleteBtn = ruoloLoggato === "admin" ? "<td><button class='btn-delete' onclick='eliminaCliente(" + c.id + ")'>❌</button></td>" : "";
+        row.innerHTML = "<td>" + (c.cod || "-") + "</td><td>" + c.ragione + "</td><td>" + (c.partitaIva || "-") + "</td><td>" + c.indirizzo + "</td><td>" + (c.provincia || "-") + "</td><td>" + (c.regione || "-") + "</td><td>" + testoHtml(c.agente || "-") + "</td><td>" + c.sconto + "%</td>" + deleteBtn;
+        tbody.appendChild(row);
+    });
+}
+
+function eliminaListino(id) {
+    listiniData = listiniData.filter(l => l.id !== id);
+    salvaStorage();
+    aggiornaListini();
+}
+
+function eliminaCliente(id) {
+    clientiData = clientiData.filter(c => c.id !== id);
+    salvaStorage();
+    aggiornaClienti();
+}
+
+function resettaPdfOfferta() {
+    versionePdfOfferta++;
+    document.getElementById("pdfOffertaPronto").style.display = "none";
+    if (urlPdfOfferta) {
+        URL.revokeObjectURL(urlPdfOfferta);
+        urlPdfOfferta = null;
+    }
+}
+
+function stampaDocumentoComePdf(elemento, titolo, orientamento) {
+    var finestra = window.open("", "_blank");
+    if (!finestra) {
+        alert("Il browser ha bloccato l'apertura della stampa PDF. Consenti i popup per questa pagina e riprova.");
+        return false;
+    }
+    finestra.document.open();
+    finestra.document.write(
+        "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>" + testoHtml(titolo) +
+        "</title><style>@page{size:A4 " + (orientamento || "portrait") +
+        ";margin:10mm}body{font-family:Arial,sans-serif;margin:0}table{page-break-inside:auto}tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}</style></head><body>" +
+        elemento.innerHTML + "</body></html>"
+    );
+    finestra.document.close();
+    finestra.focus();
+    setTimeout(function() {
+        try {
+            finestra.print();
+        } catch (error) {
+            alert("Impossibile aprire la stampa PDF: " + error.message);
+        }
+    }, 500);
+    return true;
+}
+
+function generaPDF() {
+    if (articoli.length === 0) {
+        alert("❌ Aggiungi articoli all'offerta prima di generare il PDF");
+        return;
+    }
+    if (ruoloLoggato !== "admin" && !clienteVisibile(clienteSelezionato)) {
+        alert("Non puoi generare il PDF per un cliente fuori dalla regione o dall'agente assegnati.");
+        return;
+    }
+    resettaPdfOfferta();
+    return creaPdfOfferta(versionePdfOfferta).catch(function(error) {
+        console.error("Errore nella generazione del PDF dell'offerta:", error);
+        alert("Impossibile generare il PDF dell'offerta: " + error.message);
+    });
+}
+
+async function creaPdfOfferta(versione) {
+    var totali = calcolaTotaliOfferta();
+    var agente = agenteDelCliente(clienteSelezionato);
+    
+    var elemento = document.createElement("div");
+    elemento.innerHTML = `
+        <div style="font-family: Arial; color: #000; padding: 20px; background: #fff;">
+            <div style="position: relative; text-align: center; margin-bottom: 30px; border-bottom: 2px solid #ff9800; padding: 0 100px 15px;">
+                <img id="logoOffertaPdf" alt="Logo Lighthouse" style="position: absolute; top: 0; left: 0; width: 90px; height: auto;">
+                <h1 style="color: #ff9800; margin: 0;">LIGHTHOUSE GROUP</h1>
+                <h2 style="color: #0066cc; margin: 10px 0 0 0;">OFFERTA</h2>
+                <p style="color: #666; margin: 10px 0 0 0;">Data: ${new Date().toLocaleDateString('it-IT')}</p>
+            </div>
+            
+            ${clienteSelezionato ? `
+            <div style="margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-left: 3px solid #0066cc;">
+                <p style="margin: 5px 0;"><strong>Cod. Cliente:</strong> ${clienteSelezionato.cod || "-"}</p>
+                <p style="margin: 5px 0;"><strong>Cliente:</strong> ${clienteSelezionato.ragione}</p>
+                <p style="margin: 5px 0;"><strong>Agente:</strong> ${testoHtml(agente || "-")}</p>
+                <p style="margin: 5px 0;"><strong>P.Iva:</strong> ${clienteSelezionato.partitaIva || "-"}</p>
+                <p style="margin: 5px 0;"><strong>Indirizzo:</strong> ${clienteSelezionato.indirizzo}</p>
+                <p style="margin: 5px 0;"><strong>Provincia:</strong> ${clienteSelezionato.provincia || "-"} | <strong>Regione:</strong> ${clienteSelezionato.regione || "-"}</p>
+                <p style="margin: 5px 0;"><strong>Sconto cliente sui prodotti di listino:</strong> ${clienteSelezionato.sconto}%</p>
+            </div>
+            ` : ''}
+            
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background: #0066cc; color: #fff;">
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: left;">Codice</th>
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: left;">Descrizione</th>
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: center;">Qty</th>
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: center;">Prezzo Unit.</th>
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: center;">Sconto</th>
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: right;">Totale</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${articoli.map(a => {
+                        if (a.isDesc) {
+                            return `<tr style="background: #fff9e6;">
+                                <td colspan="6" style="border: 1px solid #ccc; padding: 10px; color: #ff9800; font-weight: bold;">${testoHtml(a.desc)}</td>
+                            </tr>`;
+                        } else {
+                            var totale = totaleArticolo(a).toFixed(2);
+                            return `<tr>
+                                <td style="border: 1px solid #ccc; padding: 10px;">${testoHtml(a.cod)}</td>
+                                <td style="border: 1px solid #ccc; padding: 10px;">${testoHtml(a.desc)}</td>
+                                <td style="border: 1px solid #ccc; padding: 10px; text-align: center;">${a.qta}</td>
+                                <td style="border: 1px solid #ccc; padding: 10px; text-align: center;">€${a.prezzo.toFixed(2)}</td>
+                                <td style="border: 1px solid #ccc; padding: 10px; text-align: center;">${scontoArticolo(a)}%</td>
+                                <td style="border: 1px solid #ccc; padding: 10px; text-align: right; font-weight: bold;">€${totale}</td>
+                            </tr>`;
+                        }
+                    }).join('')}
+                </tbody>
+            </table>
+            
+            <div style="text-align: right; margin-top: 20px; border-top: 2px solid #ff9800; padding-top: 15px;">
+                <p style="font-size: 14px; color: #666;"><strong>Subtotale:</strong> €${totali.subtotale.toFixed(2)}</p>
+                ${totali.sconto > 0 ? `<p style="font-size: 14px; color: #ff9800;"><strong>Sconto totale:</strong> -€${totali.sconto.toFixed(2)}</p>` : ''}
+                <p style="font-size: 18px; color: #0066cc;"><strong>TOTALE: €${totali.totale.toFixed(2)}</strong></p>
+            </div>
+            
+            <div style="margin-top: 40px; border-top: 1px solid #ccc; padding-top: 20px; font-size: 12px; color: #666;">
+                <p><strong>Generato da:</strong> Sistema Generatore Offerte Lighthouse</p>
+                <p>www.lighthouse.com | info@lighthouse.com</p>
+            </div>
+        </div>
+    `;
+    elemento.querySelector("#logoOffertaPdf").src = document.querySelector("#splash img").src;
+    
+    var opt = {
+        margin: 10,
+        filename: 'Offerta-' + new Date().toISOString().slice(0,10) + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+    };
+    if (typeof html2pdf === "undefined") {
+        mostraNotifica("Libreria PDF non disponibile: usa la stampa del browser e scegli «Salva come PDF».");
+        stampaDocumentoComePdf(elemento, opt.filename, "portrait");
+        return;
+    }
+    var pdf;
+    try {
+        pdf = await html2pdf().set(opt).from(elemento).outputPdf("blob");
+        if (!(pdf instanceof Blob) || pdf.size < 5) throw new Error("Il file PDF generato è vuoto.");
+        var intestazionePdf = await pdf.slice(0, 5).text();
+        if (intestazionePdf !== "%PDF-") throw new Error("Il file generato non è un PDF valido.");
+    } catch (error) {
+        console.error("Generazione PDF automatica non riuscita:", error);
+        mostraNotifica("Generazione automatica non riuscita: si apre la stampa per salvare come PDF.");
+        stampaDocumentoComePdf(elemento, opt.filename, "portrait");
+        return;
+    }
+    if (versione !== versionePdfOfferta) {
+        alert("L'offerta è cambiata durante la creazione del PDF. Premi nuovamente PDF.");
+        return;
+    }
+    urlPdfOfferta = URL.createObjectURL(pdf);
+    document.getElementById("apriPdfOfferta").href = urlPdfOfferta;
+    var scaricaPdf = document.getElementById("scaricaPdfOfferta");
+    scaricaPdf.href = urlPdfOfferta;
+    scaricaPdf.download = opt.filename;
+    document.getElementById("pdfOffertaPronto").style.display = "block";
+    scaricaPdf.click();
+    mostraNotifica("PDF pronto. Se il download non parte, usa «Apri PDF» o «Scarica PDF».");
+    document.getElementById("pdfOffertaPronto").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// FILTRI AVANZATI - LISTINI
+function prodottiFiltrati(codice, descrizione, categoria) {
+    return listiniData.filter(l =>
+        l.cod.toLowerCase().includes(codice) &&
+        l.desc.toLowerCase().includes(descrizione) &&
+        (l.categoria || "").toLowerCase().includes(categoria)
+    );
+}
+
+function filtraListiniAvanzato() {
+    var codice = document.getElementById("filterCodice").value.toLowerCase();
+    var descrizione = document.getElementById("filterDescrizione").value.toLowerCase();
+    var categoria = document.getElementById("filterCategoria").value.toLowerCase();
+    
+    var tbody = document.getElementById("listiniTableBody");
+    tbody.innerHTML = "";
+    
+    var listaFiltrata = prodottiFiltrati(codice, descrizione, categoria);
+    
+    var thDelete = document.getElementById("thDelete");
+    if (ruoloLoggato === "admin") {
+        thDelete.style.display = "table-cell";
+    } else {
+        thDelete.style.display = "none";
+    }
+    
+    listaFiltrata.forEach(l => {
+        var row = document.createElement("tr");
+        var cellaSelezione = document.createElement("td");
+        var checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = listiniSelezionati.has(String(l.id));
+        checkbox.setAttribute("aria-label", "Seleziona " + l.cod);
+        checkbox.addEventListener("change", function() {
+            if (checkbox.checked) listiniSelezionati.add(String(l.id));
+            else listiniSelezionati.delete(String(l.id));
+            aggiornaSelezioneListino(listaFiltrata);
+        });
+        cellaSelezione.appendChild(checkbox);
+        row.appendChild(cellaSelezione);
+        [l.cod, l.desc, l.categoria || "", l.disp, "€" + l.prezzo.toFixed(2), l.udm].forEach(function(valore) {
+            var cella = document.createElement("td");
+            cella.textContent = valore;
+            row.appendChild(cella);
+        });
+        if (ruoloLoggato === "admin") {
+            var cellaElimina = document.createElement("td");
+            var bottone = document.createElement("button");
+            bottone.className = "btn-delete";
+            bottone.textContent = "❌";
+            bottone.setAttribute("aria-label", "Elimina " + l.cod);
+            bottone.addEventListener("click", function() { eliminaListino(l.id); });
+            cellaElimina.appendChild(bottone);
+            row.appendChild(cellaElimina);
+        }
+        tbody.appendChild(row);
+    });
+    
+    var msg = document.createElement("tr");
+    msg.innerHTML = "<td colspan='" + (ruoloLoggato === "admin" ? 8 : 7) + "' style='text-align: center; color: #ff9800;'>" + listaFiltrata.length + " articoli trovati</td>";
+    tbody.appendChild(msg);
+    aggiornaSelezioneListino(listaFiltrata);
+}
+
+function aggiornaSelezioneListino(visibili) {
+    var selezionatiVisibili = visibili.filter(l => listiniSelezionati.has(String(l.id))).length;
+    var checkbox = document.getElementById("selezionaListiniVisibili");
+    checkbox.disabled = visibili.length === 0;
+    checkbox.checked = visibili.length > 0 && selezionatiVisibili === visibili.length;
+    checkbox.indeterminate = selezionatiVisibili > 0 && selezionatiVisibili < visibili.length;
+    document.getElementById("conteggioSelezioneListino").textContent = listiniSelezionati.size + " articoli selezionati";
+}
+
+function selezionaListiniVisibili(seleziona) {
+    var visibili = prodottiFiltrati(
+        document.getElementById("filterCodice").value.toLowerCase(),
+        document.getElementById("filterDescrizione").value.toLowerCase(),
+        document.getElementById("filterCategoria").value.toLowerCase()
+    );
+    visibili.forEach(l => {
+        if (seleziona) listiniSelezionati.add(String(l.id));
+        else listiniSelezionati.delete(String(l.id));
+    });
+    filtraListiniAvanzato();
+}
+
+function deselezionaListini() {
+    listiniSelezionati.clear();
+    filtraListiniAvanzato();
+}
+
+function listiniDaEsportare() {
+    var prodotti = listiniSelezionati.size
+        ? listiniData.filter(l => listiniSelezionati.has(String(l.id)))
+        : listiniData.slice();
+    if (!prodotti.length) alert("Non ci sono articoli da esportare.");
+    return prodotti;
+}
+
+function estraiListinoExcel() {
+    var prodotti = listiniDaEsportare();
+    if (!prodotti.length) return;
+    if (typeof XLSX === "undefined") {
+        alert("Impossibile esportare: la libreria Excel non è disponibile. Controlla la connessione e ricarica la pagina.");
+        return;
+    }
+    try {
+        var righe = [["Cod.", "Descrizione", "Categoria", "Q.tà disponibile", "Listino 1", "Cod. Udm"]];
+        prodotti.forEach(l => righe.push([l.cod, l.desc, l.categoria || "", l.disp, l.prezzo, l.udm]));
+        var foglio = XLSX.utils.aoa_to_sheet(righe);
+        foglio["!cols"] = [{wch: 18}, {wch: 55}, {wch: 22}, {wch: 18}, {wch: 15}, {wch: 12}];
+        var workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, foglio, "Listino");
+        XLSX.writeFile(workbook, "Listino-" + new Date().toISOString().slice(0, 10) + ".xlsx");
+        mostraNotifica("Esportazione Excel avviata: " + prodotti.length + " articoli.");
+    } catch (error) {
+        alert("Impossibile esportare il listino Excel: " + error.message);
+    }
+}
+
+function estraiListinoPDF() {
+    var prodotti = listiniDaEsportare();
+    if (!prodotti.length) return;
+    var contenuto = document.createElement("div");
+    contenuto.style.cssText = "font-family: Arial, sans-serif; color: #000; background: #fff; font-size: 10px;";
+    var titolo = document.createElement("h2");
+    titolo.textContent = "Listino - " + new Date().toLocaleDateString("it-IT");
+    titolo.style.cssText = "color: #0066cc; margin-bottom: 12px;";
+    contenuto.appendChild(titolo);
+    var table = document.createElement("table");
+    table.style.cssText = "width: 100%; border-collapse: collapse;";
+    var intestazione = document.createElement("thead");
+    var header = document.createElement("tr");
+    ["Codice", "Descrizione", "Categoria", "Disponibilità", "Prezzo", "UDM"].forEach(function(testo) {
+        var cella = document.createElement("th");
+        cella.textContent = testo;
+        cella.style.cssText = "background: #0066cc; color: #fff; padding: 5px; border: 1px solid #ccc; text-align: left;";
+        header.appendChild(cella);
+    });
+    intestazione.appendChild(header);
+    table.appendChild(intestazione);
+    var corpo = document.createElement("tbody");
+    prodotti.forEach(function(prodotto) {
+        var row = document.createElement("tr");
+        row.style.breakInside = "avoid";
+        [prodotto.cod, prodotto.desc, prodotto.categoria || "", prodotto.disp, "€" + prodotto.prezzo.toFixed(2), prodotto.udm].forEach(function(valore) {
+            var cella = document.createElement("td");
+            cella.textContent = valore;
+            cella.style.cssText = "padding: 5px; border: 1px solid #ccc; color: #000;";
+            row.appendChild(cella);
+        });
+        corpo.appendChild(row);
+    });
+    table.appendChild(corpo);
+    contenuto.appendChild(table);
+    var opzioniPdf = {
+        margin: 10,
+        filename: "Listino-" + new Date().toISOString().slice(0, 10) + ".pdf",
+        pagebreak: { mode: ["css", "legacy"], avoid: "tr" },
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: "landscape", unit: "mm", format: "a4" }
+    };
+    if (typeof html2pdf === "undefined") {
+        mostraNotifica("Libreria PDF non disponibile: usa la stampa del browser e scegli «Salva come PDF».");
+        stampaDocumentoComePdf(contenuto, opzioniPdf.filename, "landscape");
+        return;
+    }
+    html2pdf().set(opzioniPdf).from(contenuto).save().then(function() {
+        mostraNotifica("Esportazione PDF avviata: " + prodotti.length + " articoli.");
+    }).catch(function(error) {
+        console.error("Generazione PDF listino non riuscita:", error);
+        mostraNotifica("Generazione automatica non riuscita: si apre la stampa per salvare come PDF.");
+        stampaDocumentoComePdf(contenuto, opzioniPdf.filename, "landscape");
+    });
+}
+
+function resetFiltriListini() {
+    document.getElementById("filterCodice").value = "";
+    document.getElementById("filterDescrizione").value = "";
+    document.getElementById("filterCategoria").value = "";
+    aggiornaListini();
+}
+
+// FILTRI AVANZATI - CLIENTI
+function filtraClientiAvanzato() {
+    var ragione = document.getElementById("filterRagione").value.toLowerCase();
+    var indirizzo = document.getElementById("filterIndirizzo").value.toLowerCase();
+    var partitaIva = document.getElementById("filterPartitaIva").value.toLowerCase();
+    
+    var tbody = document.getElementById("clientiTableBody");
+    tbody.innerHTML = "";
+    
+    var listaFiltrata = clientiVisibili().filter(c => {
+        var matchRag = c.ragione.toLowerCase().includes(ragione);
+        var matchInd = c.indirizzo.toLowerCase().includes(indirizzo);
+        var matchPartitaIva = (c.partitaIva || "").toString().toLowerCase().includes(partitaIva);
+        return matchRag && matchInd && matchPartitaIva;
+    });
+    
+    var thDelete = document.getElementById("thDelete2");
+    if (ruoloLoggato === "admin") {
+        thDelete.style.display = "table-cell";
+    } else {
+        thDelete.style.display = "none";
+    }
+    
+    listaFiltrata.forEach(c => {
+        var row = document.createElement("tr");
+        var deleteBtn = ruoloLoggato === "admin" ? "<td><button class='btn-delete' onclick='eliminaCliente(" + c.id + ")'>❌</button></td>" : "";
+        row.innerHTML = "<td>" + (c.cod || "-") + "</td><td>" + c.ragione + "</td><td>" + (c.partitaIva || "-") + "</td><td>" + c.indirizzo + "</td><td>" + (c.provincia || "-") + "</td><td>" + (c.regione || "-") + "</td><td>" + testoHtml(c.agente || "-") + "</td><td>" + c.sconto + "%</td>" + deleteBtn;
+        tbody.appendChild(row);
+    });
+    
+    var msg = document.createElement("tr");
+    msg.innerHTML = "<td colspan='" + (ruoloLoggato === "admin" ? 9 : 8) + "' style='text-align: center; color: #ff9800;'>" + listaFiltrata.length + " clienti trovati</td>";
+    tbody.appendChild(msg);
+}
+
+function resetFiltriClienti() {
+    document.getElementById("filterRagione").value = "";
+    document.getElementById("filterIndirizzo").value = "";
+    document.getElementById("filterPartitaIva").value = "";
+    aggiornaClienti();
+}
+
+// EXPORT / IMPORT DATI
+async function esportaDatiBackup() {
+    var dati;
+    try {
+        dati = await conBloccoOfferte(function() {
+            return {
+                offerte: JSON.parse(localStorage.getItem("offerteSalvate") || "[]"),
+                progressivi: leggiProgressivi()
+            };
+        });
+    } catch (error) {
+        alert("Impossibile creare il backup: " + error.message);
+        return;
+    }
+    var backup = {
+        timestamp: new Date().toISOString(),
+        listini: listiniData,
+        clienti: clientiData,
+        offerte: dati.offerte,
+        progressiviOfferte: dati.progressivi,
+        utenti: utenti.filter(u => u.username !== "fabio" || u.ruolo !== "admin") // Non esporta credenziali admin
+    };
+    
+    var dataStr = JSON.stringify(backup, null, 2);
+    var dataBlob = new Blob([dataStr], { type: "application/json" });
+    var url = URL.createObjectURL(dataBlob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "Backup_Offerte_" + new Date().toISOString().split("T")[0] + ".json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    mostraNotifica("✅ Download del backup avviato: " + link.download);
+}
+
+function importaDatiBackup() {
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json";
+    input.onchange = function(e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        
+        var reader = new FileReader();
+        reader.onload = async function(event) {
+            try {
+                var backup = JSON.parse(event.target.result);
+                
+                if (!backup.listini || !backup.clienti || (backup.offerte !== undefined && !Array.isArray(backup.offerte))) {
+                    alert("❌ Formato file non valido");
+                    return;
+                }
+                if (backup.progressiviOfferte !== undefined &&
+                    (!backup.progressiviOfferte || Array.isArray(backup.progressiviOfferte) ||
+                    typeof backup.progressiviOfferte !== "object" ||
+                    Object.keys(backup.progressiviOfferte).some(k => !k.startsWith("agente:") || k === "agente:" ||
+                        !Number.isSafeInteger(backup.progressiviOfferte[k]) || backup.progressiviOfferte[k] < 0))) {
+                    throw new Error("I progressivi del backup non sono validi.");
+                }
+                
+                if (confirm("⚠️ Importare il backup? I dati attuali verranno sostituiti.\n\nListini: " + backup.listini.length + "\nClienti: " + backup.clienti.length + (backup.offerte !== undefined ? "\nOfferte salvate: " + backup.offerte.length : "\nLe offerte salvate attuali saranno conservate."))) {
+                    await conBloccoOfferte(function() {
+                        var progressivi = leggiProgressivi();
+                        Object.keys(backup.progressiviOfferte || {}).forEach(function(chiave) {
+                            progressivi[chiave] = Math.max(progressivi[chiave] || 0, backup.progressiviOfferte[chiave]);
+                        });
+                        var archivio = backup.offerte !== undefined ? backup.offerte :
+                            JSON.parse(localStorage.getItem("offerteSalvate") || "[]");
+                        migraNumeriOfferte(archivio, progressivi, backup.clienti);
+                        localStorage.setItem("progressiviOfferte", JSON.stringify(progressivi));
+                        localStorage.setItem("offerteSalvate", JSON.stringify(archivio));
+                        offerteSalvate = archivio;
+                    });
+                    listiniData = backup.listini;
+                    clientiData = backup.clienti;
+                    if (!offerteSalvate.some(o => o.id === offertaApertaId)) offertaApertaId = null;
+                    
+                    // Se il backup contiene nuovi utenti, importali
+                    if (backup.utenti && backup.utenti.length > 0) {
+                        backup.utenti.forEach(u => {
+                            if (!utenti.find(x => x.username === u.username)) {
+                                utenti.push(u);
+                            }
+                        });
+                    }
+                    
+                    salvaStorage();
+                    aggiornaListini();
+                    aggiornaClienti();
+                    mostraHome();
+                    mostraNotifica("✅ Backup ripristinato con successo!");
+                }
+            } catch (err) {
+                alert("❌ Errore nel caricamento del file: " + err.message);
+            }
+        };
+        reader.readAsText(file);
+    };
+    input.click();
+}
+
+console.log("Script caricato completamente");
+</script>
+
+</body>
+</html>
